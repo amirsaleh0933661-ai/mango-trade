@@ -23,6 +23,11 @@ function calc(){const balance=+$('#balance').value,riskPct=+$('#riskPct').value,
 $$('.calc-input').forEach(el=>el.addEventListener('input',calc));
 $('#exportCsv').onclick=()=>{if(!trades.length){showToast('معامله‌ای برای خروجی وجود ندارد');return}const rows=[['symbol','market','side','status','entry','exit','quantity','fee','pnl','date','notes'],...trades.map(t=>[t.symbol,t.market,t.side,t.status,t.entry,t.exit??'',t.quantity,t.fee,pnl(t)??'',t.date,t.notes||''])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='mango-trade-journal.csv';a.click();URL.revokeObjectURL(a.href)};
 const titles={ 'trade-laws':'تجارت و قوانین',guides:'راهنمای ساده',market:'ترمینال بازار',overview:'نمای کلی',journal:'ژورنال معاملات',calculator:'ماشین‌حساب ریسک',analytics:'تحلیل عملکرد'};
-function go(view){$$('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));$$('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#pageTitle').textContent=titles[view];$('#sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'})}
+function go(view){$('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));$('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('.mobile-dock [data-goto]').forEach(b=>b.classList.toggle('active',b.dataset.goto===view));$('#pageTitle').textContent=titles[view];$('#sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'})}
 $$('.nav-link').forEach(b=>b.onclick=()=>go(b.dataset.view));$$('[data-goto]').forEach(b=>b.onclick=()=>go(b.dataset.goto));$('#menuBtn').onclick=()=>$('#sidebar').classList.toggle('open');
+const layoutKey='mango_trade_layout_v1';
+function setLayout(mode){document.body.dataset.layout=mode;$('.layout-btn').forEach(b=>b.classList.toggle('active',b.dataset.layout===mode));try{localStorage.setItem(layoutKey,mode)}catch{}}
+let savedLayout='';try{savedLayout=localStorage.getItem(layoutKey)||''}catch{}
+setLayout(savedLayout||((window.matchMedia&&window.matchMedia('(max-width: 700px)').matches)?'mobile':'desktop'));
+$('.layout-btn').forEach(b=>b.addEventListener('click',()=>setLayout(b.dataset.layout)));
 $('#today').textContent=dateNow();calc();render();
