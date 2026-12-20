@@ -176,3 +176,10 @@ body{background:radial-gradient(ellipse at 75% -15%,#243a653d,transparent 42%),r
 .ticker-item{transition:background .18s ease}
 .ticker-item:hover{background:#26372b}
 @media(max-width:700px){.compare-panel{padding:13px 10px}.compare-summary{grid-template-columns:1fr 1fr}.compare-summary b{font-size:16px}.quote-action{align-items:flex-start;flex-direction:column}}
+
+.watch-row em{grid-row:span 3}
+.watch-row .watch-price{font:700 9px ui-monospace,monospace;color:#e8f4e8;direction:ltr;text-align:right}
+.watch-row .watch-volume{font-size:8px;opacity:.72;direction:ltr;text-align:right}
+.watchlist{scroll-behavior:smooth;overscroll-behavior:contain;scrollbar-width:thin}
+.compare-panel .panel-head{gap:12px;flex-wrap:wrap}
+.compare-panel .panel-head .btn{white-space:nowrap}
