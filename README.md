@@ -50,3 +50,12 @@ The site is deployed from the repository's GitHub Actions workflow.
 - Updated pattern count to reflect the actual number of completed candles loaded.
 - Ran JavaScript syntax checks, DOM-ID coverage checks, and simulated interaction smoke tests for navigation, modal, journal save/PnL/CSV, calculator, layout, symbol search/selection, watchlist sorting, chart timeframes, indicators, scanner controls/results and chart fit.
 - Live exchange connectivity and pixel-level browser rendering still depend on the user's browser, network and Binance regional availability.
+
+
+## Mango Trade 0.3.0 — trade intelligence
+- Trade entry modal can fetch the latest public Binance Spot price for a selected crypto pair and fill the entry price. Manual override remains available.
+- Added trade-vs-market benchmark analytics for the latest 12 journal entries: trade return after recorded fees, directional market move from the recorded entry price to the latest quote, and relative performance.
+- Open trades can display mark-to-market PnL when a current quote has been retrieved.
+- Live watchlist now updates row values in place instead of replacing the entire list for every ticker event; it displays price, 24-hour change and quote volume.
+- Comparison refreshes on journal changes and periodically while the page is open.
+- Historical comparison for legacy records is an entry-price-to-current-price benchmark, not a reconstruction of exact historical candle prices. Only Binance Spot crypto quotes are automatically supported; other asset classes require their own market-data source.
