@@ -4,7 +4,7 @@ let trades=load();
 const livePrices={};
 const quoteAPI='https://data-api.binance.vision/api/v3';
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(trades));render()}catch(e){showToast('ذخیره‌سازی مرورگر در دسترس نیست؛ فضای ذخیره‌سازی را بررسی کن')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(trades));render();if(typeof refreshMarketComparison==='function')refreshMarketComparison()}catch(e){showToast('ذخیره‌سازی مرورگر در دسترس نیست؛ فضای ذخیره‌سازی را بررسی کن')}}
 const fmt=n=>Number(n||0).toLocaleString('fa-IR',{maximumFractionDigits:2});
 const money=n=>(n<0?'−':'')+fmt(Math.abs(n));
 const dateNow=()=>new Date().toLocaleDateString('fa-IR',{year:'numeric',month:'long',day:'numeric'});
@@ -47,7 +47,7 @@ $('#fetchTradeQuote').onclick=()=>fetchTradeQuote(true);
 $('#tradeSymbolInput').addEventListener('change',()=>fetchTradeQuote(false));
 $('#tradeForm').elements.namedItem('market').addEventListener('change',e=>{if(e.target.value!=='Crypto')$('#tradeQuoteStatus').textContent='قیمت خودکار فقط برای رمزارزهای Binance Spot در دسترس است.'});
 
-$('#tradeForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const entry=Number(d.entry),exit=d.exit===''?null:Number(d.exit),quantity=Number(d.quantity),fee=Number(d.fee||0);if(entry<=0||quantity<=0||fee<0||(exit!==null&&exit<0)){showToast('مقادیر قیمت و حجم را بررسی کن');return}if(d.status==='closed'&&exit===null){showToast('برای معامله بسته‌شده قیمت خروج لازم است');return}trades.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),symbol:d.symbol.trim().toUpperCase(),market:d.market,side:d.side,status:d.status,entry,exit,quantity,fee,stop:d.stop?Number(d.stop):null,target:d.target?Number(d.target):null,notes:d.notes,date:dateNow(),createdAt:Date.now()});save();refreshMarketComparison();e.target.reset();closeModal();showToast('معامله با موفقیت ثبت شد')};
+$('#tradeForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const entry=Number(d.entry),exit=d.exit===''?null:Number(d.exit),quantity=Number(d.quantity),fee=Number(d.fee||0);if(entry<=0||quantity<=0||fee<0||(exit!==null&&exit<0)){showToast('مقادیر قیمت و حجم را بررسی کن');return}if(d.status==='closed'&&exit===null){showToast('برای معامله بسته‌شده قیمت خروج لازم است');return}trades.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),symbol:d.symbol.trim().toUpperCase(),market:d.market,side:d.side,status:d.status,entry,exit,quantity,fee,stop:d.stop?Number(d.stop):null,target:d.target?Number(d.target):null,notes:d.notes,date:dateNow(),createdAt:Date.now()});save();e.target.reset();closeModal();showToast('معامله با موفقیت ثبت شد')};
 $('#searchTrades').oninput=filterJournal;$('#filterResult').onchange=filterJournal;
 function calc(){
  const balance=+$('#balance').value,riskPct=+$('#riskPct').value,entry=+$('#entry').value,stop=+$('#stop').value,target=+$('#target').value,fees=+$('#fees').value,dir=$('#direction').value;
@@ -94,4 +94,4 @@ async function refreshMarketComparison(){
 }
 $('#refreshCompare').onclick=refreshMarketComparison;
 
-$('#today').textContent=dateNow();calc();render();refreshMarketComparison();
+$('#today').textContent=dateNow();calc();render();refreshMarketComparison();setInterval(()=>{if(trades.length)refreshMarketComparison()},60000);
