@@ -4,7 +4,7 @@
 'use strict';
 const $=s=>document.querySelector(s), API='https://data-api.binance.vision/api/v3', WS='wss://data-stream.binance.vision/stream?streams=';
 const fallbackSymbols=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','AVAXUSDT','LINKUSDT','LTCUSDT','TRXUSDT','DOTUSDT'];
-let symbols=[...fallbackSymbols],allSymbols=[...fallbackSymbols],names={},active='BTCUSDT',interval='1m',chart,candleSeries,volumeSeries,ma20Series,ma50Series,patternMarkers=null,klineSocket,flowSocket,tickerSocket,retryTimer=null,flowItems=[],tickerData={},allCandles=[],patternResults=[],indicatorState={patterns:true,sma20:true,sma50:true,volume:true},marketLoadToken=0;
+let symbols=[...fallbackSymbols],allSymbols=[...fallbackSymbols],names={},active='BTCUSDT',interval='1m',chart,candleSeries,volumeSeries,ma20Series,ma50Series,patternMarkers=null,klineSocket,flowSocket,tickerSocket,retryTimer=null,flowItems=[],tickerData={},allCandles=[],patternResults=[],indicatorState={patterns:true,sma20:true,sma50:true,volume:true},marketLoadToken=0,scanResults=[],scanBusy=false;
 const icons={BTCUSDT:'₿',ETHUSDT:'◆',BNBUSDT:'◆',SOLUSDT:'◎',XRPUSDT:'✕',ADAUSDT:'₳',DOGEUSDT:'Ð'};
 const fmt=(n,d=2)=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:d});
 const priceFmt=n=>{n=Number(n);return !Number.isFinite(n)?'—':n>=1000?fmt(n,2):n>=1?fmt(n,4):n>=.01?fmt(n,6):fmt(n,8)};
@@ -73,7 +73,7 @@ function connectFlow(){flowItems=[];$('#tradeFlow').innerHTML='';try{flowSocket=
 function updateActivePrice(price){$('#activePrice').textContent=priceFmt(price);const d=tickerData[active];if(d){$('#activeChange').textContent=pct(d.priceChangePercent??d.P);$('#activeChange').className=+(d.priceChangePercent??d.P)>=0?'positive':'negative'}}
 async function load24h(symbol=active){try{const r=await fetchFast(API+'/ticker/24hr?symbol='+symbol,6500);if(!r.ok)throw Error();const d=await r.json();tickerData[symbol]=d;if(symbol===active){updateActivePrice(d.lastPrice);$('#activeChange').textContent=pct(d.priceChangePercent);$('#activeChange').className=+d.priceChangePercent>=0?'positive':'negative';$('#dayHigh').textContent=priceFmt(d.highPrice);$('#dayLow').textContent=priceFmt(d.lowPrice);$('#dayVolume').textContent=fmt(d.volume,2)+' '+symbol.replace('USDT','');$('#dayChange').textContent=pct(d.priceChangePercent);$('#dayChange').className=+d.priceChangePercent>=0?'positive':'negative'}}catch(e){console.warn('24h ticker unavailable',symbol)}}
 function renderWatchlist(filter=''){
- const query=filter.trim().toUpperCase();const list=(query?allSymbols.filter(s=>s.includes(query)||(names[s]||'').toUpperCase().includes(query)):symbols).slice(0,45);
+ const query=filter.trim().toUpperCase(),sort=$('#watchSort')?.value||'volume';let source=query?allSymbols.filter(s=>s.includes(query)||(names[s]||'').toUpperCase().includes(query)):[...symbols];source.sort((a,b)=>sort==='symbol'?a.localeCompare(b):sort==='change'?(+(tickerData[b]?.priceChangePercent||0)- +(tickerData[a]?.priceChangePercent||0)):sort==='changeDown'?(+(tickerData[a]?.priceChangePercent||0)- +(tickerData[b]?.priceChangePercent||0)):(+(tickerData[b]?.quoteVolume||0)- +(tickerData[a]?.quoteVolume||0)));const list=source.slice(0,45);
  $('#marketCount').textContent=query?list.length+' نتیجه از '+allSymbols.length+' جفت‌ارز':'نمایش '+symbols.length+' جفت‌ارز پرحجم از '+allSymbols.length+' نماد USDT';
  $('#watchlist').innerHTML=list.map(s=>{const d=tickerData[s],change=d?+(d.priceChangePercent??d.P):0;return '<button class="watch-row '+(s===active?'selected':'')+'" data-symbol="'+s+'"><b>'+label(s)+'</b><em class="'+(change>=0?'up':'down')+'">'+(d?pct(change):'—')+'</em><small>'+(names[s]||s.replace('USDT',''))+'</small><small>'+(d?priceFmt(d.lastPrice??d.c):'برای مشاهده انتخاب کن')+'</small></button>'}).join('')||'<div class="empty-state">نمادی با این جست‌وجو پیدا نشد.</div>';
 }
@@ -84,11 +84,47 @@ async function loadMarkets(){
  }catch(e){console.warn('Full market list unavailable; using starter list',e);symbols=[...fallbackSymbols];allSymbols=[...fallbackSymbols];renderWatchlist($('#symbolSearch')?.value||'');renderTicker();connectTickers();$('#marketCount').textContent='فهرست جایگزین بازار · جست‌وجوی محدود';return false}
 }
 async function selectSymbol(s){if(!allSymbols.includes(s))return;active=s;closeSockets();flowItems=[];$('#activeSymbol').textContent=label(s);$('#coinIcon').textContent=icons[s]||s.replace('USDT','').slice(0,2);$('#coinIcon').style.background=s==='BTCUSDT'?'#f7931a':s==='ETHUSDT'?'#627eea':'linear-gradient(135deg,#15c7a2,#6578ff)';$('#instrumentMeta').textContent='BINANCE SPOT · USDT · '+(names[s]||s.replace('USDT',''));renderWatchlist($('#symbolSearch').value);connectKline();connectFlow();load24h(s);loadCandles()}
+
+const patternNames={soldiers:'سه سرباز سفید',crows:'سه کلاغ سیاه',morning:'ستاره صبحگاهی',evening:'ستاره شامگاهی',hammer:'چکش',invhammer:'چکش معکوس',shooting:'ستاره ثاقب',bulleng:'پوشای صعودی',beareng:'پوشای نزولی',doji:'دوجی',piercing:'خط نفوذی',darkcloud:'ابر سیاه'};
+function scanFilter(){return $('#scanPattern')?.value||'all'}
+function renderScanner(){
+ const key=scanFilter(),sort=$('#scanSort')?.value||'recent';
+ let rows=scanResults.filter(x=>key==='all'||x.pattern.key===key);
+ rows.sort((a,b)=>sort==='volume'?(b.volume-a.volume):sort==='change'?(b.change-a.change):sort==='changeDown'?(a.change-b.change):sort==='symbol'?a.symbol.localeCompare(b.symbol):b.pattern.time-a.pattern.time);
+ $('#scanResultCount').textContent=rows.length+' نتیجه از '+scanResults.length+' تشخیص';
+ $('#scanResults').innerHTML=rows.length?rows.map(x=>'<button class="scan-result '+(x.pattern.dir==='bull'?'bull':x.pattern.dir==='bear'?'bear':'neutral')+'" data-scan-symbol="'+x.symbol+'"><span class="scan-symbol"><b>'+label(x.symbol)+'</b><small>'+patternNames[x.pattern.key]+'</small></span><span class="scan-direction">'+(x.pattern.dir==='bull'?'صعودی':x.pattern.dir==='bear'?'نزولی':'خنثی')+'</span><span class="scan-stats"><b class="'+(x.change>=0?'positive':'negative')+'">'+pct(x.change)+'</b><small>حجم '+fmt(x.volume,0)+'</small></span><span class="scan-time">'+new Date(x.pattern.time*1000).toLocaleString('fa-IR',{month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span><span class="scan-open">نمایش نمودار ←</span></button>').join(''):'<div class="scanner-empty">در بازارهای بررسی‌شده، این الگو پیدا نشد. تایم‌فریم دیگری را امتحان کن.</div>';
+}
+async function runPatternScan(){
+ if(scanBusy)return;scanBusy=true;const button=$('#scanPatterns'),status=$('#scanStatus'),bar=$('#scanBar'),progress=$('#scanProgress');
+ button.disabled=true;button.textContent='در حال اسکن…';scanResults=[];renderScanner();
+ const limit=Number($('#scanLimit').value)||60,targets=(symbols.length?symbols:allSymbols).slice(0,limit),tf=interval;
+ let done=0,found=0;status.textContent='آماده‌سازی '+targets.length+' بازار در تایم‌فریم '+tf;
+ const results=[];
+ const worker=async symbol=>{
+  try{const r=await fetchFast(API+'/klines?symbol='+symbol+'&interval='+tf+'&limit=90',9000);if(!r.ok)throw Error('HTTP '+r.status);const rows=await r.json();if(!Array.isArray(rows)||rows.length<4)throw Error('No candles');
+   const candles=rows.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
+   const patterns=detectPatterns(candles.slice(0,-1));
+   for(const p of patterns){results.push({symbol,pattern:p,volume:+(tickerData[symbol]?.quoteVolume||0),change:+(tickerData[symbol]?.priceChangePercent||0)});found++}
+  }catch(e){/* one unavailable symbol should not stop the scan */}
+  finally{done++;const pc=Math.round(done/targets.length*100);bar.style.width=pc+'%';progress.textContent=pc.toLocaleString('fa-IR')+'٪';status.textContent='بررسی '+done+' از '+targets.length+' بازار · '+found+' الگو';}
+ };
+ let cursor=0;const workers=Array.from({length:6},async()=>{while(cursor<targets.length){const symbol=targets[cursor++];await worker(symbol)}});
+ try{await Promise.all(workers);if(tf!==interval){status.textContent='تایم‌فریم هنگام اسکن تغییر کرد؛ نتایج مربوط به '+tf+' هستند'}else status.textContent='اسکن تمام شد · '+done+' بازار بررسی شد';scanResults=results;renderScanner()}
+ finally{scanBusy=false;button.disabled=false;button.textContent='↻ اسکن دوباره'}
+}
+
 function init(){
  if(!$('#candleChart'))return;
  const started=Date.now(),clock=$('#startupClock');let clockTimer=setInterval(()=>{const left=Math.max(0,60-Math.floor((Date.now()-started)/1000));if(clock&&left>0&&!clock.textContent.includes('آماده است'))clock.textContent='آماده‌سازی نمودار · '+left+' ثانیه باقی‌مانده';if(left===0){clearInterval(clockTimer);if(clock&&!clock.textContent.includes('آماده است'))clock.textContent='مهلت اتصال تمام شد؛ دوباره تلاش کن'}},1000);
  initChart();if(!chart){$('#chartStatus').textContent='کتابخانه نمودار بارگذاری نشد؛ صفحه را تازه‌سازی کن';clock.textContent='کتابخانه نمودار در دسترس نیست';clearInterval(clockTimer);return}
  $('#symbolSearch').addEventListener('input',e=>renderWatchlist(e.target.value));
+ $('#watchSort').addEventListener('change',()=>renderWatchlist($('#symbolSearch').value));
+ $('#scanPatterns').addEventListener('click',runPatternScan);
+ $('#scanPattern').addEventListener('change',()=>{document.querySelectorAll('.scan-chip').forEach(b=>b.classList.toggle('active',b.dataset.pattern===scanFilter()));renderScanner()});
+ $('#scanSort').addEventListener('change',renderScanner);
+ $('#scannerChips').addEventListener('click',e=>{const b=e.target.closest('[data-pattern]');if(!b)return;$('#scanPattern').value=b.dataset.pattern;document.querySelectorAll('.scan-chip').forEach(x=>x.classList.toggle('active',x===b));renderScanner()});
+ $('#scanResults').addEventListener('click',e=>{const b=e.target.closest('[data-scan-symbol]');if(b){selectSymbol(b.dataset.scanSymbol);window.scrollTo({top:0,behavior:'smooth'})}});
+
  document.querySelectorAll('.tf').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tf').forEach(x=>x.classList.toggle('active',x===b));interval=b.dataset.interval;selectSymbol(active)});
  $('#watchlist').addEventListener('click',e=>{const b=e.target.closest('[data-symbol]');if(b)selectSymbol(b.dataset.symbol)});
  $('#indicatorToolbar').addEventListener('click',e=>{const b=e.target.closest('[data-indicator]');if(!b)return;const key=b.dataset.indicator;indicatorState[key]=!indicatorState[key];b.classList.toggle('active',indicatorState[key]);updateIndicators()});
