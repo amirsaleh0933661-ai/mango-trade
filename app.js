@@ -47,7 +47,7 @@ $('#fetchTradeQuote').onclick=()=>fetchTradeQuote(true);
 $('#tradeSymbolInput').addEventListener('change',()=>fetchTradeQuote(false));
 $('#tradeForm').elements.namedItem('market').addEventListener('change',e=>{if(e.target.value!=='Crypto')$('#tradeQuoteStatus').textContent='قیمت خودکار فقط برای رمزارزهای Binance Spot در دسترس است.'});
 
-$('#tradeForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const entry=Number(d.entry),exit=d.exit===''?null:Number(d.exit),quantity=Number(d.quantity),fee=Number(d.fee||0);if(entry<=0||quantity<=0||fee<0||(exit!==null&&exit<0)){showToast('مقادیر قیمت و حجم را بررسی کن');return}if(d.status==='closed'&&exit===null){showToast('برای معامله بسته‌شده قیمت خروج لازم است');return}trades.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),symbol:d.symbol.trim().toUpperCase(),market:d.market,side:d.side,status:d.status,entry,exit,quantity,fee,stop:d.stop?Number(d.stop):null,target:d.target?Number(d.target):null,notes:d.notes,date:dateNow(),createdAt:Date.now()});save();e.target.reset();closeModal();showToast('معامله با موفقیت ثبت شد')};
+$('#tradeForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const entry=Number(d.entry),exit=d.exit===''?null:Number(d.exit),quantity=Number(d.quantity),fee=Number(d.fee||0);if(entry<=0||quantity<=0||fee<0||(exit!==null&&exit<0)){showToast('مقادیر قیمت و حجم را بررسی کن');return}if(d.status==='closed'&&exit===null){showToast('برای معامله بسته‌شده قیمت خروج لازم است');return}trades.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),symbol:d.symbol.trim().toUpperCase(),market:d.market,side:d.side,status:d.status,entry,exit,quantity,fee,stop:d.stop?Number(d.stop):null,target:d.target?Number(d.target):null,notes:d.notes,date:dateNow(),createdAt:Date.now()});save();refreshMarketComparison();e.target.reset();closeModal();showToast('معامله با موفقیت ثبت شد')};
 $('#searchTrades').oninput=filterJournal;$('#filterResult').onchange=filterJournal;
 function calc(){
  const balance=+$('#balance').value,riskPct=+$('#riskPct').value,entry=+$('#entry').value,stop=+$('#stop').value,target=+$('#target').value,fees=+$('#fees').value,dir=$('#direction').value;
@@ -74,4 +74,24 @@ function setLayout(mode){document.body.dataset.layout=mode;$$('.layout-btn').for
 let savedLayout='';try{savedLayout=localStorage.getItem(layoutKey)||''}catch{}
 setLayout(savedLayout||((window.matchMedia&&window.matchMedia('(max-width: 700px)').matches)?'mobile':'desktop'));
 $$('.layout-btn').forEach(b=>b.addEventListener('click',()=>setLayout(b.dataset.layout)));
+
+async function refreshMarketComparison(){
+ const host=$('#marketCompareTable'),summary=$('#compareSummary');
+ const list=trades.slice(-12).reverse();
+ if(!list.length){host.innerHTML='<div class="empty-state">هنوز معامله‌ای برای مقایسه ثبت نشده است.</div>';summary.innerHTML='<div><small>قابل مقایسه</small><b>۰</b></div><div><small>میانگین بازده معامله</small><b>—</b></div><div><small>حرکت جهت‌دار بازار</small><b>—</b></div><div><small>عملکرد نسبی</small><b>—</b></div>';return}
+ host.innerHTML='<div class="empty-state">در حال دریافت قیمت زنده '+list.length+' معامله…</div>';
+ const unique=[...new Set(list.filter(t=>t.market==='Crypto').map(t=>t.symbol.replace('/','').toUpperCase()))];
+ let cursor=0;const workers=Array.from({length:4},async()=>{while(cursor<unique.length){const symbol=unique[cursor++];try{let r;for(const base of [quoteAPI,'https://api1.binance.com/api/v3','https://api2.binance.com/api/v3']){try{r=await fetch(base+'/ticker/price?symbol='+encodeURIComponent(symbol),{cache:'no-store'});if(r.ok)break}catch{}}if(r&&r.ok){const d=await r.json();livePrices[symbol]=Number(d.price)}}catch{}}});
+ await Promise.all(workers);
+ const rows=list.map(t=>{const symbol=t.symbol.replace('/','').toUpperCase(),current=livePrices[symbol],entry=Number(t.entry),qty=Number(t.quantity),closed=pnl(t),marked=markPnl(t),tradePct=closed!==null?closed/(entry*qty||1)*100:current?marked/(entry*qty||1)*100:null,raw=current?((current-entry)/entry*100):null,marketPct=raw===null?null:(t.side==='Long'?raw:-raw),alpha=marketPct===null||tradePct===null?null:tradePct-marketPct;return {...t,symbol,current,tradePct,marketPct,alpha}});
+ const valid=rows.filter(x=>Number.isFinite(x.tradePct)&&Number.isFinite(x.marketPct));
+ const avg=k=>valid.length?valid.reduce((s,x)=>s+x[k],0)/valid.length:null;
+ const avT=avg('tradePct'),avM=avg('marketPct'),avA=avg('alpha');
+ const val=(v)=>v===null?'—':(v>0?'+':'')+fmt(v)+'٪';
+ summary.innerHTML='<div><small>قابل مقایسه</small><b>'+valid.length+'</b></div><div><small>میانگین بازده معامله</small><b class="'+(avT>=0?'positive':'negative')+'">'+val(avT)+'</b></div><div><small>حرکت جهت‌دار بازار</small><b class="'+(avM>=0?'positive':'negative')+'">'+val(avM)+'</b></div><div><small>عملکرد نسبی</small><b class="'+(avA>=0?'positive':'negative')+'">'+val(avA)+'</b></div>';
+ host.innerHTML='<div class="table-wrap"><table><thead><tr><th>دارایی</th><th>جهت</th><th>قیمت ورود</th><th>قیمت فعلی</th><th>بازده معامله</th><th>حرکت جهت‌دار بازار</th><th>اختلاف عملکرد</th></tr></thead><tbody>'+rows.map(x=>'<tr><td class="symbol">'+esc(x.symbol)+'<span class="subtext">'+esc(x.date)+'</span></td><td>'+x.side+'</td><td>'+fmt(x.entry)+'</td><td>'+(x.current?Number(x.current).toLocaleString('en-US',{maximumFractionDigits:8}):'—')+'</td><td class="'+(x.tradePct>=0?'positive':'negative')+'">'+val(x.tradePct)+'</td><td class="'+(x.marketPct>=0?'positive':'negative')+'">'+val(x.marketPct)+'</td><td class="'+(x.alpha>=0?'positive':'negative')+'">'+val(x.alpha)+'</td></tr>').join('')+'</tbody></table></div>';
+ render();
+}
+$('#refreshCompare').onclick=refreshMarketComparison;
+
 $('#today').textContent=dateNow();calc();render();refreshMarketComparison();
