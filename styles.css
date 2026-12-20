@@ -183,3 +183,90 @@ body{background:radial-gradient(ellipse at 75% -15%,#243a653d,transparent 42%),r
 .watchlist{scroll-behavior:smooth;overscroll-behavior:contain;scrollbar-width:thin}
 .compare-panel .panel-head{gap:12px;flex-wrap:wrap}
 .compare-panel .panel-head .btn{white-space:nowrap}
+
+
+/* MANGO TRADE — COLOR SYSTEM / VISUAL POLISH */
+:root{
+ --bg:#080d19;--panel:#111a2b;--panel2:#17243a;--line:#263752;
+ --text:#f2f6ff;--muted:#91a2bd;--green:#42e6a4;--green2:#18c98b;
+ --red:#ff6687;--amber:#ffc86b;--violet:#a78bfa;--cyan:#54d9ff;
+ --pink:#ff83c8;--blue:#6ea8ff;
+}
+body{background:radial-gradient(ellipse at 82% -10%,#263d6a55,transparent 36%),radial-gradient(ellipse at 5% 30%,#174b5740,transparent 32%),var(--bg);background-attachment:fixed}
+.sidebar{background:linear-gradient(180deg,#111c31f5,#0b1221f8);border-left-color:#314566;box-shadow:-18px 0 60px #02061755}
+.brand-mark{background:linear-gradient(135deg,#48edb0,#52c9ff 55%,#a78bfa);color:#071322;box-shadow:0 8px 28px #42e6a455;border-radius:15px}
+.brand b{letter-spacing:1.6px}
+.nav-link{border:1px solid transparent;transition:background .18s,border-color .18s,transform .18s}
+.nav-link span{color:#8aa8d8}
+.nav-link:hover{background:#203654;color:#fff;transform:translateX(-2px)}
+.nav-link.active{background:linear-gradient(100deg,#1d4760,#24335a 65%,#332858);border-color:#456a9b;color:#65edbd;box-shadow:inset -3px 0 #42e6a4,0 6px 22px #03081755}
+.nav-link.active span{color:#54d9ff}
+.main{max-width:1800px}
+.topbar{padding-bottom:15px;border-bottom:1px solid #26375288}
+.eyebrow,.side-label{color:#7fa5d9}
+.welcome,.guide-hero,.trade-law-hero{background:linear-gradient(115deg,#173e52 0%,#1d3158 48%,#382b60 100%);border-color:#456b9a;box-shadow:0 14px 40px #02081755}
+.welcome:after{border-color:#54d9ff24;box-shadow:0 0 0 30px #a78bfa12,0 0 0 60px #42e6a40b}
+.welcome h2{color:#fff}
+.green{color:var(--green)}
+.stat-card,.panel{background:linear-gradient(145deg,#152239ed,#101a2bed);border-color:#2b4164;box-shadow:0 10px 28px #02081745;transition:transform .2s,border-color .2s,box-shadow .2s}
+.stat-card:hover,.panel:hover{border-color:#5278a9;box-shadow:0 14px 34px #02081770}
+.stat-card:nth-child(4n+1){border-top:2px solid #42e6a4}
+.stat-card:nth-child(4n+2){border-top:2px solid #54d9ff}
+.stat-card:nth-child(4n+3){border-top:2px solid #a78bfa}
+.stat-card:nth-child(4n){border-top:2px solid #ff83c8}
+.stat-head i{color:var(--cyan)}
+.stat-card strong{color:#fff}
+.btn{transition:transform .18s,filter .18s,box-shadow .18s}
+.btn:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.btn-primary{background:linear-gradient(115deg,#42e6a4,#54d9ff);color:#071626;box-shadow:0 7px 22px #42e6a433}
+.btn-primary:hover{background:linear-gradient(115deg,#74f5c2,#83e6ff);box-shadow:0 10px 28px #54d9ff44}
+.btn-ghost{background:#1b2b45;border-color:#385477;color:#d4e4ff}
+.field{background:#0b1425;border-color:#30496d;color:#f2f6ff}
+.field:focus{border-color:#54d9ff;box-shadow:0 0 0 3px #54d9ff20}
+.tag-green,.status{color:#69f2bd;background:#42e6a416;border-color:#42e6a44a}
+.status.loss{color:#ff88a0;background:#ff668718}
+.status.open{color:#ffd58b;background:#ffc86b18}
+.positive{color:#42e6a4!important}.negative{color:#ff6687!important}
+.table-wrap table tbody tr:hover{background:#1c2d49}
+th{color:#8daedc;border-color:#304564}
+td{border-color:#263752;color:#d4e0f3}
+.ticker-strip{background:linear-gradient(90deg,#101d32,#14233b);border-color:#30496d;box-shadow:0 8px 25px #02081755}
+.ticker-item{border-color:#2a3e5e}
+.ticker-item b{color:#f4f7ff}
+.market-heading h2{color:#fff}
+.connection-state{background:#111d31;border-color:#385171}
+.connection-state.live{color:#67efbd;border-color:#2f896f}
+.market-layout{gap:15px}
+.chart-panel,.watch-panel,.flow-panel{background:linear-gradient(150deg,#14223a,#0f192b);border-color:#30496d}
+.instrument-head{border-color:#2d4262}
+.coin-icon{box-shadow:0 0 0 4px #ffffff0b}
+.instrument-price strong{color:#fff}
+.tf:hover,.tf.active{background:linear-gradient(120deg,#1d5260,#303465);color:#78f3c7;border-color:#4c85a0}
+.chart-tools button{background:#172945;border-color:#365477;color:#b8d5ff}
+.watch-row{border-color:#263b5a}
+.watch-row:hover,.watch-row.selected{background:linear-gradient(90deg,#1c3e52,#252d53);box-shadow:inset -3px 0 #42e6a4}
+.watch-row b{color:#f0f6ff}
+.market-note{background:linear-gradient(135deg,#163d46,#202e53)}
+.market-note b{color:#66efbd}
+.guide-number{background:linear-gradient(135deg,#194d55,#35346a);border-color:#4c7997;color:#70f3c5}
+.guide-tag{background:#44351d;color:#ffd98e}
+.guide-tip{border-right-color:#54d9ff;background:#142e43;color:#d8ecff!important}
+.guide-alert,.trade-law-alert{background:#382d1d;border-color:#80613a}
+.guide-alert b,.trade-law-alert b{color:#ffd27c}
+.trade-law-index a:hover{background:#203958;color:#6cefc1}
+.trade-law-source-grid a{background:#172943;border-color:#345477}
+.modal{background:linear-gradient(145deg,#172640,#101a2c);border-color:#48658d;box-shadow:0 25px 80px #000b}
+.close-btn{background:#263b5b;color:#e5efff}
+.toast{background:linear-gradient(100deg,#42e6a4,#54d9ff);color:#071626;box-shadow:0 8px 30px #0006}
+.local-note{background:#142640;border-color:#345174}
+.pulse{background:#42e6a4;box-shadow:0 0 0 5px #42e6a420,0 0 16px #42e6a4}
+.chart-area{background:repeating-linear-gradient(to bottom,transparent 0,transparent 53px,#263b5a 54px)}
+@media(max-width:700px){
+ .main{padding-top:13px}
+ .topbar{padding-bottom:12px}
+ .welcome{background:linear-gradient(130deg,#174456,#24335c 65%,#402c62)}
+ .stat-card{border-radius:12px}
+ .market-layout{gap:10px}
+ .ticker-strip{margin-left:-2px;margin-right:-2px}
+ .panel{box-shadow:0 7px 20px #02081766}
+}
