@@ -33,9 +33,20 @@ The site is deployed from the repository's GitHub Actions workflow.
 
 
 ## Advanced live chart terminal
-- Searchable universe of active Binance Spot USDT pairs (top 80 by quote volume in the live watchlist; search across the returned USDT universe).
+- Searchable universe of active Binance Spot USDT pairs (top 100 by quote volume in the live watchlist; search across the returned USDT universe).
 - Live candlesticks across 1m, 5m, 15m, 1h, 4h, 1d and 1w intervals.
 - Toggleable SMA 20, SMA 50, volume histogram and candlestick-pattern markers.
 - Automatic pattern recognition on completed candles: Doji, Hammer, Inverted Hammer, Shooting Star, Bullish/Bearish Engulfing, Morning/Evening Star, Piercing Line, Dark Cloud Cover, Three White Soldiers and Three Black Crows.
 - Pattern cards explain the detected formation and show its time. Pattern detection is educational, not a trading signal.
 - Public Binance market data only. No exchange account connection, no private keys, no order placement. Availability may vary by network or region.
+
+
+## Mango Trade 0.2.0 quality pass
+- Repaired navigation and layout controls that previously treated a single DOM element as a collection.
+- Added a custom inline SVG mango-and-candlestick brand mark.
+- Improved the risk calculator so estimated entry and exit fees affect position sizing, net target profit, maximum loss and net reward-to-risk; invalid zero-distance setups are rejected.
+- Hardened WebSocket lifecycle handling so sockets closed during symbol/timeframe changes do not reconnect as stale duplicate feeds.
+- Pattern scanner can scan up to 100 high-volume USDT Spot pairs, reports failed market requests, and clears results when the timeframe changes.
+- Updated pattern count to reflect the actual number of completed candles loaded.
+- Ran JavaScript syntax checks, DOM-ID coverage checks, and simulated interaction smoke tests for navigation, modal, journal save/PnL/CSV, calculator, layout, symbol search/selection, watchlist sorting, chart timeframes, indicators, scanner controls/results and chart fit.
+- Live exchange connectivity and pixel-level browser rendering still depend on the user's browser, network and Binance regional availability.
