@@ -4,7 +4,7 @@
 'use strict';
 const $=s=>document.querySelector(s), API='https://data-api.binance.vision/api/v3', WS='wss://data-stream.binance.vision/stream?streams=';
 const fallbackSymbols=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','AVAXUSDT','LINKUSDT','LTCUSDT','TRXUSDT','DOTUSDT'];
-let symbols=[...fallbackSymbols],allSymbols=[...fallbackSymbols],names={},active='BTCUSDT',interval='1m',chart,candleSeries,volumeSeries,ma20Series,ma50Series,patternMarkers=null,klineSocket,flowSocket,tickerSocket,retryTimer=null,flowItems=[],tickerData={},allCandles=[],patternResults=[],indicatorState={patterns:true,sma20:true,sma50:true,volume:true},marketLoadToken=0,scanResults=[],scanBusy=false;
+let symbols=[...fallbackSymbols],allSymbols=[...fallbackSymbols],names={},active='BTCUSDT',interval='1m',chart,candleSeries,volumeSeries,ma20Series,ma50Series,patternMarkers=null,klineSocket,flowSocket,tickerSocket,retryTimer=null,flowItems=[],tickerData={},allCandles=[],patternResults=[],indicatorState={patterns:true,sma20:true,sma50:true,volume:true},marketLoadToken=0,scanResults=[],scanBusy=false,scanInterval=null;
 const icons={BTCUSDT:'₿',ETHUSDT:'◆',BNBUSDT:'◆',SOLUSDT:'◎',XRPUSDT:'✕',ADAUSDT:'₳',DOGEUSDT:'Ð'};
 const fmt=(n,d=2)=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:d});
 const priceFmt=n=>{n=Number(n);return !Number.isFinite(n)?'—':n>=1000?fmt(n,2):n>=1?fmt(n,4):n>=.01?fmt(n,6):fmt(n,8)};
@@ -109,7 +109,7 @@ async function runPatternScan(){
   finally{done++;const pc=Math.round(done/targets.length*100);bar.style.width=pc+'%';progress.textContent=pc.toLocaleString('fa-IR')+'٪';status.textContent='بررسی '+done+' از '+targets.length+' بازار · '+found+' الگو';}
  };
  let cursor=0;const workers=Array.from({length:6},async()=>{while(cursor<targets.length){const symbol=targets[cursor++];await worker(symbol)}});
- try{await Promise.all(workers);if(tf!==interval){status.textContent='تایم‌فریم هنگام اسکن تغییر کرد؛ نتایج مربوط به '+tf+' هستند'}else status.textContent='اسکن تمام شد · '+done+' بازار بررسی شد';scanResults=results;renderScanner()}
+ try{await Promise.all(workers);if(tf!==interval){status.textContent='تایم‌فریم هنگام اسکن تغییر کرد؛ نتایج مربوط به '+tf+' هستند'}else status.textContent='اسکن تمام شد · '+done+' بازار بررسی شد';scanResults=results;scanInterval=tf;renderScanner()}
  finally{scanBusy=false;button.disabled=false;button.textContent='↻ اسکن دوباره'}
 }
 
@@ -120,9 +120,10 @@ function init(){
  $('#symbolSearch').addEventListener('input',e=>renderWatchlist(e.target.value));
  $('#watchSort').addEventListener('change',()=>renderWatchlist($('#symbolSearch').value));
  $('#scanPatterns').addEventListener('click',runPatternScan);
- $('#scanPattern').addEventListener('change',()=>{document.querySelectorAll('.scan-chip').forEach(b=>b.classList.toggle('active',b.dataset.pattern===scanFilter()));renderScanner()});
+ $('#scanPattern').addEventListener('change',()=>{document.querySelectorAll('.scan-chip').forEach(b=>b.classList.toggle('active',b.dataset.pattern===scanFilter()));if(scanInterval!==interval)runPatternScan();else renderScanner()});
  $('#scanSort').addEventListener('change',renderScanner);
- $('#scannerChips').addEventListener('click',e=>{const b=e.target.closest('[data-pattern]');if(!b)return;$('#scanPattern').value=b.dataset.pattern;document.querySelectorAll('.scan-chip').forEach(x=>x.classList.toggle('active',x===b));renderScanner()});
+ $('#scanLimit').addEventListener('change',()=>{if(scanInterval!==null)runPatternScan()});
+ $('#scannerChips').addEventListener('click',e=>{const b=e.target.closest('[data-pattern]');if(!b)return;$('#scanPattern').value=b.dataset.pattern;document.querySelectorAll('.scan-chip').forEach(x=>x.classList.toggle('active',x===b));if(scanInterval!==interval)runPatternScan();else renderScanner()});
  $('#scanResults').addEventListener('click',e=>{const b=e.target.closest('[data-scan-symbol]');if(b){selectSymbol(b.dataset.scanSymbol);window.scrollTo({top:0,behavior:'smooth'})}});
 
  document.querySelectorAll('.tf').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tf').forEach(x=>x.classList.toggle('active',x===b));interval=b.dataset.interval;selectSymbol(active)});
