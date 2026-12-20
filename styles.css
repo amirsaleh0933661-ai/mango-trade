@@ -155,3 +155,24 @@ body{background:radial-gradient(ellipse at 75% -15%,#243a653d,transparent 42%),r
  body[data-layout="mobile"] .top-actions{width:100%;justify-content:space-between}
  body[data-layout="mobile"] .market-bottom{grid-template-columns:1fr}
 }
+
+
+/* Trade intelligence / live quote / benchmark comparison */
+.quote-status{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.quote-action{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#17231b}
+.quote-action span{font-size:12px;color:var(--green);font-weight:800;direction:ltr}
+.compare-panel{margin-top:20px;padding:20px}
+.compare-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.compare-summary>div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}
+.compare-summary small,.compare-summary b{display:block}
+.compare-summary small{color:var(--muted);font-size:10px;margin-bottom:8px}
+.compare-summary b{font-size:19px;direction:ltr;text-align:right;overflow-wrap:anywhere}
+.compare-note{color:var(--muted);font-size:10px;line-height:2;margin:12px 0 0}
+.compare-table .table-wrap{overflow:auto}
+.compare-table table{min-width:760px}
+.watch-row{transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.watch-row:hover{transform:translateX(-2px);background:#25372b;border-color:#567448}
+.watch-row.selected{border-color:var(--green);box-shadow:inset -3px 0 0 var(--green)}
+.ticker-item{transition:background .18s ease}
+.ticker-item:hover{background:#26372b}
+@media(max-width:700px){.compare-panel{padding:13px 10px}.compare-summary{grid-template-columns:1fr 1fr}.compare-summary b{font-size:16px}.quote-action{align-items:flex-start;flex-direction:column}}
