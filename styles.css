@@ -138,3 +138,20 @@ body{background:radial-gradient(ellipse at 75% -15%,#243a653d,transparent 42%),r
 .watch-search{display:grid;gap:7px}.watch-sort{width:100%;font-size:9px}
 @media(max-width:700px){.scanner-panel{padding:12px 10px}.scanner-title{align-items:flex-start}.scanner-title h3{font-size:12px}.scanner-title .btn{min-width:90px;padding:8px;font-size:9px}.scanner-controls{grid-template-columns:1fr 1fr}.scanner-controls label:first-child{grid-column:1/-1}.scan-result{grid-template-columns:1fr .5fr .8fr;gap:6px;padding:9px}.scan-time{display:none}.scan-open{grid-column:1/-1;text-align:left}.scanner-results-head{align-items:flex-start;flex-direction:column}.scanner-results{max-height:370px}}
 @media(min-width:701px){.scanner-results{grid-template-columns:1fr 1fr}.scan-result{grid-template-columns:1fr .5fr .8fr}.scan-time{grid-column:1/3}.scan-open{grid-column:3;text-align:left}}
+
+/* Brand identity + explicit device preview */
+.brand-symbol{width:48px;height:48px;flex:0 0 48px;filter:drop-shadow(0 6px 16px #42e3b43b)}
+.brand{gap:10px}
+.brand b{font-size:15px;letter-spacing:2.5px}
+.brand small{letter-spacing:2.4px}
+@media(min-width:701px){
+ body[data-layout="mobile"] .main{max-width:480px;margin:0 auto;padding:16px 13px 105px}
+ body[data-layout="mobile"] .market-layout{display:flex;flex-direction:column}
+ body[data-layout="mobile"] .market-side{display:grid;grid-template-columns:1fr}
+ body[data-layout="mobile"] .market-side .flow-panel{order:2}
+ body[data-layout="mobile"] .market-side .watch-panel{order:1}
+ body[data-layout="mobile"] .candle-chart{height:310px}
+ body[data-layout="mobile"] .topbar{flex-wrap:wrap}
+ body[data-layout="mobile"] .top-actions{width:100%;justify-content:space-between}
+ body[data-layout="mobile"] .market-bottom{grid-template-columns:1fr}
+}
