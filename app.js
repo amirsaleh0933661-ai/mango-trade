@@ -1,6 +1,8 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const KEY='mango_trade_journal_v1';
 let trades=load();
+const livePrices={};
+const quoteAPI='https://data-api.binance.vision/api/v3';
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(trades));render()}catch(e){showToast('ذخیره‌سازی مرورگر در دسترس نیست؛ فضای ذخیره‌سازی را بررسی کن')}}
 const fmt=n=>Number(n||0).toLocaleString('fa-IR',{maximumFractionDigits:2});
@@ -9,15 +11,43 @@ const dateNow=()=>new Date().toLocaleDateString('fa-IR',{year:'numeric',month:'l
 function pnl(t){if(t.status==='open'||t.exit===null||t.exit===undefined)return null;const gross=(t.side==='Long'?t.exit-t.entry:t.entry-t.exit)*t.quantity;return gross-(t.fee||0)}
 function rr(t){if(!t.stop||!t.target||!t.entry)return null;const risk=Math.abs(t.entry-t.stop),reward=Math.abs(t.target-t.entry);return risk?reward/risk:null}
 function showToast(s){const el=$('#toast');el.textContent=s;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2300)}
-function tableHTML(list,compact=false){if(!list.length)return '<div class="empty-state">هنوز معامله‌ای ثبت نشده است. اولین معامله‌ات را ثبت کن.</div>';return '<div class="table-wrap"><table><thead><tr><th>دارایی</th><th>جهت</th><th>ورود / خروج</th><th>حجم</th><th>سود و زیان</th><th>وضعیت</th>'+(compact?'':'<th>تاریخ</th><th>عملیات</th>')+'</tr></thead><tbody>'+list.map(t=>{const p=pnl(t),st=t.status==='open'?'باز':p>=0?'سودده':'زیان‌ده';return '<tr><td class="symbol">'+esc(t.symbol)+'<span class="subtext">'+esc(t.market)+'</span></td><td>'+t.side+'</td><td>'+fmt(t.entry)+' / '+(t.exit==null?'—':fmt(t.exit))+'</td><td>'+fmt(t.quantity)+'</td><td class="'+(p===null?'':p>=0?'positive':'negative')+'">'+(p===null?'—':(p>0?'+':'')+money(p))+'</td><td><span class="status '+(t.status==='open'?'open':p<0?'loss':'')+'">'+st+'</span></td>'+(compact?'':'<td>'+esc(t.date)+'</td><td><button class="text-btn delete-trade" data-id="'+t.id+'">حذف</button></td>')+'</tr>'}).join('')+'</tbody></table></div>'}
+function markPnl(t){const q=livePrices[t.symbol];if(!q||t.status!=='open')return null;return (t.side==='Long'?q-t.entry:t.entry-q)*t.quantity-(t.fee||0)}
+function tableHTML(list,compact=false){if(!list.length)return '<div class="empty-state">هنوز معامله‌ای ثبت نشده است. اولین معامله‌ات را ثبت کن.</div>';return '<div class="table-wrap"><table><thead><tr><th>دارایی</th><th>جهت</th><th>ورود / خروج</th><th>حجم</th><th>سود و زیان</th><th>وضعیت</th>'+(compact?'':'<th>تاریخ</th><th>عملیات</th>')+'</tr></thead><tbody>'+list.map(t=>{const realized=pnl(t),marked=markPnl(t),p=realized===null?marked:realized,st=t.status==='open'?(marked===null?'باز':'باز · لحظه‌ای'):p>=0?'سودده':'زیان‌ده';return '<tr><td class="symbol">'+esc(t.symbol)+'<span class="subtext">'+esc(t.market)+'</span></td><td>'+t.side+'</td><td>'+fmt(t.entry)+' / '+(t.exit==null?'—':fmt(t.exit))+'</td><td>'+fmt(t.quantity)+'</td><td class="'+(p===null?'':p>=0?'positive':'negative')+'">'+(p===null?'—':(p>0?'+':'')+money(p))+'</td><td><span class="status '+(t.status==='open'?'open':p<0?'loss':'')+'">'+st+'</span></td>'+(compact?'':'<td>'+esc(t.date)+'</td><td><button class="text-btn delete-trade" data-id="'+t.id+'">حذف</button></td>')+'</tr>'}).join('')+'</tbody></table></div>'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function closed(){return trades.filter(t=>pnl(t)!==null)}
 function render(){const done=closed(),wins=done.filter(t=>pnl(t)>0),losses=done.filter(t=>pnl(t)<0),net=done.reduce((a,t)=>a+pnl(t),0),gw=wins.reduce((a,t)=>a+pnl(t),0),gl=Math.abs(losses.reduce((a,t)=>a+pnl(t),0));$('#netPnl').textContent=(net>0?'+':'')+money(net);$('#netPnl').className=net<0?'negative':'positive';$('#pnlHint').textContent=done.length?done.length+' معامله بسته‌شده':'پس از ثبت معاملات محاسبه می‌شود';$('#tradeCount').textContent=fmt(trades.length);$('#winRate').textContent=fmt(done.length?wins.length/done.length*100:0)+'٪';$('#winHint').textContent=done.length?fmt(wins.length)+' برد از '+fmt(done.length)+' معامله':'هنوز داده‌ای ثبت نشده';const rrs=done.map(rr).filter(x=>x!==null);$('#avgRR').textContent=rrs.length?fmt(rrs.reduce((a,b)=>a+b,0)/rrs.length):'—';$('#grossWins').textContent=money(gw);$('#grossLosses').textContent=money(gl);$('#avgWin').textContent=money(wins.length?gw/wins.length:0);$('#avgLoss').textContent=money(losses.length?-gl/losses.length:0);$('#profitFactor').textContent=gl?fmt(gw/gl):gw?'∞':'—';$('#expectancy').textContent=done.length?money(net/done.length):'—';$('#bestTrade').textContent=done.length?money(Math.max(...done.map(pnl))):'—';$('#worstTrade').textContent=done.length?money(Math.min(...done.map(pnl))):'—';$('#recentTable').innerHTML=tableHTML([...trades].slice(-5).reverse(),true);filterJournal();drawChart(done)}
 function filterJournal(){if(!$('#journalTable'))return;const q=($('#searchTrades')?.value||'').toLowerCase(),f=$('#filterResult')?.value||'all';const list=[...trades].reverse().filter(t=>t.symbol.toLowerCase().includes(q)||t.market.toLowerCase().includes(q)).filter(t=>f==='all'||(f==='open'?t.status==='open':f==='win'?pnl(t)>0:pnl(t)<0));$('#journalTable').innerHTML=tableHTML(list);$$('.delete-trade').forEach(b=>b.onclick=()=>{if(confirm('این معامله حذف شود؟')){trades=trades.filter(t=>t.id!==b.dataset.id);save();showToast('معامله حذف شد')}})}
 function drawChart(done){const host=$('#performanceChart');if(!done.length){host.innerHTML='<div class="empty-chart">برای نمایش نمودار، معامله ثبت کن.</div>';return}let sum=0;const vals=done.map(t=>sum+=pnl(t));const w=600,h=160,pad=8,min=Math.min(0,...vals),max=Math.max(0,...vals),range=max-min||1;const pts=vals.map((v,i)=>[pad+i*(w-2*pad)/Math.max(1,vals.length-1),h-pad-(v-min)/range*(h-2*pad)]);const line=pts.map(p=>p.join(',')).join(' '),zero=h-pad-(0-min)/range*(h-2*pad);host.innerHTML='<svg class="chart-svg" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><line x1="0" y1="'+zero+'" x2="'+w+'" y2="'+zero+'" stroke="#526255" stroke-dasharray="4 5"/><polyline points="'+line+'" fill="none" stroke="#b7f36a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+pts.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="#b7f36a"/>').join('')+'</svg>'}
-function openModal(){$('#tradeModal').classList.add('show')}function closeModal(){$('#tradeModal').classList.remove('show')}document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+function openModal(){const active=$('#activeSymbol')?.textContent?.replace('/','').trim();if(active&&$('#tradeSymbolInput').value==='')$('#tradeSymbolInput').value=active;$('#tradeModal').classList.add('show');if($('#tradeSymbolInput').value)fetchTradeQuote(false)}function closeModal(){$('#tradeModal').classList.remove('show')}document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 $('#addTradeTop').onclick=openModal;$('#addTrade').onclick=openModal;$('#closeModal').onclick=closeModal;$('#cancelModal').onclick=closeModal;$('#tradeModal').onclick=e=>{if(e.target.id==='tradeModal')closeModal()};
-$('#tradeForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const entry=Number(d.entry),exit=d.exit===''?null:Number(d.exit),quantity=Number(d.quantity),fee=Number(d.fee||0);if(entry<=0||quantity<=0||fee<0||(exit!==null&&exit<0)){showToast('مقادیر قیمت و حجم را بررسی کن');return}if(d.status==='closed'&&exit===null){showToast('برای معامله بسته‌شده قیمت خروج لازم است');return}trades.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),symbol:d.symbol.trim().toUpperCase(),market:d.market,side:d.side,status:d.status,entry,exit,quantity,fee,stop:d.stop?Number(d.stop):null,target:d.target?Number(d.target):null,notes:d.notes,date:dateNow()});save();e.target.reset();closeModal();showToast('معامله با موفقیت ثبت شد')};
+
+async function fetchTradeQuote(force=true){
+ const input=$('#tradeSymbolInput'),status=$('#tradeQuoteStatus'),priceEl=$('#tradeQuotePrice');
+ const symbol=(input.value||'').trim().toUpperCase().replace('/','');
+ if(!symbol){status.textContent='ابتدا نماد را وارد کن.';return}
+ const market=$('#tradeForm').elements.namedItem('market').value;
+ if(market!=='Crypto'){status.textContent='قیمت خودکار فعلاً فقط برای رمزارزهای Binance Spot فعال است.';return}
+ status.textContent='در حال دریافت قیمت از Binance Spot…';
+ try{
+  let response;
+  for(const base of [quoteAPI,'https://api1.binance.com/api/v3','https://api2.binance.com/api/v3']){
+   try{response=await fetch(base+'/ticker/price?symbol='+encodeURIComponent(symbol),{cache:'no-store'});if(response.ok)break}catch{}
+  }
+  if(!response||!response.ok)throw Error('نماد در بازار نقدی Binance پیدا نشد یا اتصال برقرار نیست');
+  const data=await response.json(),price=Number(data.price);
+  if(!Number.isFinite(price)||price<=0)throw Error('قیمت دریافتی معتبر نیست');
+  livePrices[symbol]=price;
+  const entry=$('#tradeForm').elements.namedItem('entry');
+  if(force||!entry.value)entry.value=String(price);
+  priceEl.textContent='قیمت زنده: '+price.toLocaleString('en-US',{maximumFractionDigits:8});
+  status.textContent='✓ قیمت عمومی Binance دریافت شد · '+new Date().toLocaleTimeString('fa-IR');
+ }catch(e){status.textContent='⚠ '+e.message;priceEl.textContent='قیمت زنده: —'}
+}
+$('#fetchTradeQuote').onclick=()=>fetchTradeQuote(true);
+$('#tradeSymbolInput').addEventListener('change',()=>fetchTradeQuote(false));
+$('#tradeForm').elements.namedItem('market').addEventListener('change',e=>{if(e.target.value!=='Crypto')$('#tradeQuoteStatus').textContent='قیمت خودکار فقط برای رمزارزهای Binance Spot در دسترس است.'});
+
+$('#tradeForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const entry=Number(d.entry),exit=d.exit===''?null:Number(d.exit),quantity=Number(d.quantity),fee=Number(d.fee||0);if(entry<=0||quantity<=0||fee<0||(exit!==null&&exit<0)){showToast('مقادیر قیمت و حجم را بررسی کن');return}if(d.status==='closed'&&exit===null){showToast('برای معامله بسته‌شده قیمت خروج لازم است');return}trades.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),symbol:d.symbol.trim().toUpperCase(),market:d.market,side:d.side,status:d.status,entry,exit,quantity,fee,stop:d.stop?Number(d.stop):null,target:d.target?Number(d.target):null,notes:d.notes,date:dateNow(),createdAt:Date.now()});save();e.target.reset();closeModal();showToast('معامله با موفقیت ثبت شد')};
 $('#searchTrades').oninput=filterJournal;$('#filterResult').onchange=filterJournal;
 function calc(){
  const balance=+$('#balance').value,riskPct=+$('#riskPct').value,entry=+$('#entry').value,stop=+$('#stop').value,target=+$('#target').value,fees=+$('#fees').value,dir=$('#direction').value;
@@ -44,4 +74,4 @@ function setLayout(mode){document.body.dataset.layout=mode;$$('.layout-btn').for
 let savedLayout='';try{savedLayout=localStorage.getItem(layoutKey)||''}catch{}
 setLayout(savedLayout||((window.matchMedia&&window.matchMedia('(max-width: 700px)').matches)?'mobile':'desktop'));
 $$('.layout-btn').forEach(b=>b.addEventListener('click',()=>setLayout(b.dataset.layout)));
-$('#today').textContent=dateNow();calc();render();
+$('#today').textContent=dateNow();calc();render();refreshMarketComparison();
