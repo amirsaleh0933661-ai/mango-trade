@@ -50,7 +50,7 @@ async function load24h(symbol=active){
 function renderWatchlist(filter=''){
  const list=symbols.filter(s=>(s+' '+names[s]).toLowerCase().includes(filter.toLowerCase()));
  $('#watchlist').innerHTML=list.map(s=>{const d=tickerData[s],p=d?priceFmt(d.lastPrice):'—',change=d?+d.priceChangePercent:0;return '<button class="watch-row '+(s===active?'selected':'')+'" data-symbol="'+s+'"><b>'+s.replace('USDT','/USDT')+'</b><em class="'+(change>=0?'up':'down')+'">'+(d?pct(change):'—')+'</em><small>'+names[s]+'</small><small>'+p+'</small></button>'}).join('');
- document.querySelectorAll('.watch-row').forEach(b=>b.onclick=()=>selectSymbol(b.dataset.symbol));
+
 }
 function renderTicker(){$('#tickerStrip').innerHTML=symbols.slice(0,8).map(s=>{const d=tickerData[s],change=d?+d.priceChangePercent:0;return '<div class="ticker-item"><small>'+s.replace('USDT','/USDT')+'</small><em class="'+(change>=0?'up':'down')+'">'+(d?pct(change):'—')+'</em><b>'+(d?priceFmt(d.lastPrice):'—')+'</b></div>'}).join('')}
 function connectTickers(){
