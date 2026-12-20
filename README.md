@@ -30,3 +30,12 @@ Open `index.html` in a modern browser with internet access.
 ## GitHub Pages
 
 The site is deployed from the repository's GitHub Actions workflow.
+
+
+## Advanced live chart terminal
+- Searchable universe of active Binance Spot USDT pairs (top 80 by quote volume in the live watchlist; search across the returned USDT universe).
+- Live candlesticks across 1m, 5m, 15m, 1h, 4h, 1d and 1w intervals.
+- Toggleable SMA 20, SMA 50, volume histogram and candlestick-pattern markers.
+- Automatic pattern recognition on completed candles: Doji, Hammer, Inverted Hammer, Shooting Star, Bullish/Bearish Engulfing, Morning/Evening Star, Piercing Line, Dark Cloud Cover, Three White Soldiers and Three Black Crows.
+- Pattern cards explain the detected formation and show its time. Pattern detection is educational, not a trading signal.
+- Public Binance market data only. No exchange account connection, no private keys, no order placement. Availability may vary by network or region.
