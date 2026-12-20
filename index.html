@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+<link rel="preconnect" href="https://data-api.binance.vision"><link rel="preconnect" href="https://data-stream.binance.vision"><script defer src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -26,10 +26,10 @@
 <div class="sidebar-bottom"><div class="local-note"><span class="pulse"></span><div><b>حالت محلی</b><small>اطلاعات روی همین مرورگر ذخیره می‌شود</small></div></div><div class="side-foot">MANGO TRADE <span>v0.1.0</span></div></div>
 </aside>
 <main class="main">
-<header class="topbar"><button class="mobile-menu" id="menuBtn" aria-label="منو">☰</button><div><div class="eyebrow">MANGO TERMINAL / LIVE MARKETS</div><h1 id="pageTitle">ترمینال بازار</h1></div><div class="top-actions"><span class="today" id="today"></span><button class="btn btn-ghost" data-goto="guides">راهنمای شروع</button><button class="btn btn-primary" id="addTradeTop">＋ ثبت معامله</button></div></header>
-<div class="ticker-strip" id="tickerStrip"><div class="ticker-loading">در حال اتصال به بازار جهانی رمزارز…</div></div>
+<header class="topbar"><button class="mobile-menu" id="menuBtn" aria-label="منو">☰</button><div><div class="eyebrow">MANGO TERMINAL / LIVE MARKETS</div><h1 id="pageTitle">ترمینال بازار</h1></div><div class="top-actions"><div class="layout-switch" role="group" aria-label="انتخاب چیدمان"><button type="button" class="layout-btn active" data-layout="desktop">▣ دسکتاپ</button><button type="button" class="layout-btn" data-layout="mobile">▤ موبایل</button></div><span class="today" id="today"></span><button class="btn btn-ghost" data-goto="guides">راهنمای شروع</button><button class="btn btn-primary" id="addTradeTop">＋ ثبت معامله</button></div></header>
+<nav class="mobile-dock" aria-label="دسترسی سریع"><button data-goto="market" class="active">⌁<small>بازار</small></button><button data-goto="journal">▤<small>ژورنال</small></button><button data-goto="calculator">⌗<small>ریسک</small></button><button data-goto="overview">◫<small>خانه</small></button></nav><div class="ticker-strip" id="tickerStrip"><div class="ticker-loading">در حال اتصال به بازار جهانی رمزارز…</div></div>
 <section class="view active" id="view-market">
-<div class="market-heading"><div><div class="eyebrow green">GLOBAL CRYPTO MARKETS / SPOT</div><h2>ترمینال معاملات زنده</h2><p>قیمت‌ها و کندل‌ها مستقیماً از بازار عمومی Binance دریافت می‌شوند.</p></div><div class="connection-state" id="marketConnection"><i></i><span>در حال اتصال</span></div></div>
+<div class="market-heading"><div><div class="eyebrow green">GLOBAL CRYPTO MARKETS / SPOT</div><h2>ترمینال معاملات زنده</h2><p>قیمت‌ها و کندل‌ها مستقیماً از بازار عمومی Binance دریافت می‌شوند.</p></div><div class="market-status-stack"><div class="connection-state" id="marketConnection"><i></i><span>در حال اتصال</span></div><div class="startup-clock" id="startupClock">آماده‌سازی نمودار · ۶۰ ثانیه فرصت</div></div></div>
 <div class="market-layout">
 <section class="panel chart-panel"><div class="instrument-head"><div class="instrument-title"><div class="coin-icon" id="coinIcon">₿</div><div><h3 id="activeSymbol">BTC/USDT</h3><small id="instrumentMeta">BINANCE SPOT · USDT</small></div></div><div class="instrument-price"><strong id="activePrice">—</strong><span id="activeChange">—</span></div></div>
 <div class="chart-toolbar"><div class="timeframes"><button class="tf active" data-interval="1m">1m</button><button class="tf" data-interval="5m">5m</button><button class="tf" data-interval="15m">15m</button><button class="tf" data-interval="1h">1H</button><button class="tf" data-interval="4h">4H</button><button class="tf" data-interval="1d">1D</button><button class="tf" data-interval="1w">1W</button></div><div class="chart-tools"><span>● CANDLESTICK</span><button id="fitChart" title="نمایش همه کندل‌ها">⤢</button></div></div>
